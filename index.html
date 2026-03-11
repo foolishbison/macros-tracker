@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Macros</title>
+  <meta name="theme-color" content="#0f0f0f" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Macros" />
+  <link rel="manifest" href="data:application/json;charset=utf-8,%7B%22name%22%3A%22Macros%20Tracker%22%2C%22short_name%22%3A%22Macros%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f0f0f%22%2C%22theme_color%22%3A%22%230f0f0f%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%2520viewBox%3D'0%200%20192%20192'%253E%253Crect%2520width%3D'192'%2520height%3D'192'%2520fill%3D'%230f0f0f'%2F%253E%253Ctext%2520x%3D'50%25'%2520y%3D'55%25'%2520font-size%3D'120'%2520text-anchor%3D'middle'%2520dominant-baseline%3D'middle'%253E%25F0%259F%258D%25BD%253C%2Ftext%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f0f0f; --card: #1a1a1a; --border: #2a2a2a;
+      --accent: #e8ff47; --text: #f0f0f0; --muted: #666;
+      --carb: #ff9f43; --protein: #54a0ff; --danger: #ff6b6b;
+      --meal-hdr: #222;
+    }
+    html, body { background: var(--bg); color: var(--text); font-family: 'Courier New', monospace; }
+    body { padding-bottom: env(safe-area-inset-bottom); }
+    #app { max-width: 560px; margin: 0 auto; }
+
+    /* ── Header ── */
+    .header { border-bottom: 1px solid var(--border); padding: 18px 18px 12px; position: sticky; top: 0; background: var(--bg); z-index: 10; }
+    .header-top { display: flex; justify-content: space-between; align-items: flex-start; }
+    .header-label { font-size: 13px; letter-spacing: 4px; color: var(--muted); text-transform: uppercase; margin-bottom: 2px; }
+    .header-title { font-size: 30px; font-weight: 900; color: var(--accent); letter-spacing: -1px; }
+    .day-nav { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+    .day-nav-btn { background: none; border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font-size: 22px; cursor: pointer; padding: 4px 14px; line-height: 1.6; -webkit-tap-highlight-color: transparent; }
+    .day-nav-btn:active { border-color: var(--accent); color: var(--accent); }
+    .day-nav-btn:disabled { opacity: 0.2; cursor: default; }
+    .day-nav-date { flex: 1; font-size: 15px; color: var(--text); text-align: center; line-height: 1.4; }
+    .today-badge { font-size: 11px; letter-spacing: 2px; color: var(--accent); background: rgba(232,255,71,0.1); border: 1px solid rgba(232,255,71,0.3); border-radius: 4px; padding: 2px 8px; display: inline-block; margin-top: 3px; }
+    .history-btn { background: none; border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font-size: 14px; letter-spacing: 1px; cursor: pointer; padding: 8px 12px; font-family: 'Courier New', monospace; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+    .history-btn:active { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Content ── */
+    .content { padding: 0 16px 80px; }
+    .readonly-banner { background: rgba(232,255,71,0.07); border: 1px solid rgba(232,255,71,0.2); border-radius: 10px; padding: 12px 14px; margin: 14px 0 0; font-size: 14px; color: var(--accent); text-align: center; letter-spacing: 2px; text-transform: uppercase; }
+
+    /* ── Stats Card ── */
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; margin: 14px 0 12px; }
+    .card-label { font-size: 13px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; margin-bottom: 14px; }
+    .stat-row { display: flex; justify-content: space-between; margin-bottom: 5px; }
+    .stat-label { font-size: 14px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; }
+    .bar-track { height: 9px; background: #2a2a2a; border-radius: 4px; overflow: hidden; margin-bottom: 14px; }
+    .bar-fill { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
+    .summary-row { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 15px; }
+
+    /* ── Add Buttons ── */
+    .btn-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 20px; }
+    .add-btn { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 6px; color: var(--text); cursor: pointer; font-family: 'Courier New', monospace; text-align: center; -webkit-tap-highlight-color: transparent; }
+    .add-btn:active { border-color: var(--accent); color: var(--accent); }
+    .add-btn .icon { font-size: 22px; margin-bottom: 5px; }
+    .add-btn .lbl { font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+
+    /* ── Meal Groups ── */
+    .meal-group { margin-bottom: 14px; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    .meal-header { display: flex; align-items: center; padding: 14px 16px; background: var(--meal-hdr); cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; gap: 10px; }
+    .meal-header:active { background: #2a2a2a; }
+    .meal-chevron { color: var(--muted); font-size: 14px; transition: transform 0.2s; flex-shrink: 0; }
+    .meal-chevron.open { transform: rotate(90deg); }
+    .meal-name { font-size: 16px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; flex: 1; }
+    .meal-totals { display: flex; gap: 8px; flex-shrink: 0; }
+    .meal-del { background: none; border: none; color: var(--muted); font-size: 22px; cursor: pointer; padding: 0 0 0 6px; line-height: 1; -webkit-tap-highlight-color: transparent; flex-shrink: 0; }
+    .meal-del:active { color: var(--danger); }
+    .meal-body { border-top: 1px solid var(--border); background: var(--bg); }
+    .meal-body.collapsed { display: none; }
+    .meal-add-row { padding: 12px 14px; border-top: 1px solid var(--border); display: flex; gap: 8px; flex-wrap: wrap; }
+    .meal-add-chip { background: none; border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font-size: 14px; cursor: pointer; padding: 8px 14px; font-family: 'Courier New', monospace; -webkit-tap-highlight-color: transparent; }
+    .meal-add-chip:active { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Food Entries ── */
+    .entry { padding: 14px 16px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); }
+    .entry:last-of-type { border-bottom: none; }
+    .entry-info { flex: 1; }
+    .entry-name { font-weight: 700; font-size: 17px; margin-bottom: 6px; }
+    .entry-tags { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+    .tag { border-radius: 4px; padding: 3px 9px; font-size: 13px; font-weight: 600; letter-spacing: 1px; }
+    .entry-time { font-size: 13px; color: var(--muted); }
+    .del-btn { background: none; border: none; color: var(--muted); font-size: 24px; cursor: pointer; padding: 4px 6px; line-height: 1; -webkit-tap-highlight-color: transparent; flex-shrink: 0; }
+    .del-btn:active { color: var(--danger); }
+
+    .empty { text-align: center; color: var(--muted); padding: 46px 0; }
+    .empty .emoji { font-size: 38px; margin-bottom: 12px; }
+    .empty p { font-size: 16px; }
+    .empty small { font-size: 13px; letter-spacing: 1px; margin-top: 8px; display: block; }
+
+    /* ── Modals ── */
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.82); display: flex; align-items: flex-end; justify-content: center; z-index: 100; }
+    .modal { background: var(--card); border: 1px solid var(--border); border-radius: 20px 20px 0 0; padding: 22px 20px calc(26px + env(safe-area-inset-bottom)); width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .modal-title { font-size: 18px; font-weight: 700; letter-spacing: 1px; }
+    .modal-close { background: none; border: none; color: var(--muted); font-size: 30px; cursor: pointer; line-height: 1; padding: 0; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 13px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-bottom: 7px; }
+    .field input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; color: var(--text); font-size: 17px; font-family: 'Courier New', monospace; outline: none; -webkit-appearance: none; }
+    .field input:focus { border-color: var(--accent); }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+    .btn { border-radius: 10px; padding: 14px 22px; font-size: 16px; font-weight: 700; cursor: pointer; font-family: 'Courier New', monospace; letter-spacing: 1px; border: none; -webkit-tap-highlight-color: transparent; }
+    .btn-primary { background: var(--accent); color: #000; }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+
+    /* Meal picker */
+    .meal-picker-label { font-size: 13px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; }
+    .meal-chips { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+    .meal-chip { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 15px; padding: 10px 16px; cursor: pointer; font-family: 'Courier New', monospace; -webkit-tap-highlight-color: transparent; }
+    .meal-chip.active { border-color: var(--accent); color: var(--accent); background: rgba(232,255,71,0.08); }
+    .meal-chip-custom { display: none; }
+
+    /* Lookup */
+    .search-row { display: flex; gap: 10px; margin-bottom: 14px; align-items: flex-end; }
+    .search-row .field { flex: 1; margin-bottom: 0; }
+    .search-btn { background: var(--accent); color: #000; border: none; border-radius: 10px; padding: 14px 18px; font-weight: 700; font-size: 16px; font-family: 'Courier New', monospace; cursor: pointer; white-space: nowrap; }
+    .search-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .err { color: var(--danger); font-size: 15px; margin-bottom: 12px; }
+    .results-label { font-size: 13px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; }
+    .result-list { max-height: 200px; overflow-y: auto; margin-bottom: 10px; }
+    .result-option { padding: 13px 15px; border-radius: 10px; margin-bottom: 8px; cursor: pointer; border: 1px solid var(--border); background: var(--bg); -webkit-tap-highlight-color: transparent; }
+    .result-option.selected { border-color: var(--accent); background: rgba(232,255,71,0.07); }
+    .result-option-name { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+    .result-option-sub { font-size: 13px; color: var(--muted); }
+    .selected-result { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+    .selected-result-name { font-weight: 700; margin-bottom: 4px; font-size: 17px; }
+    .selected-result-note { font-size: 14px; color: var(--muted); margin-bottom: 10px; }
+    .selected-result-tags { display: flex; gap: 9px; }
+
+    /* Repeat */
+    .repeat-list { max-height: 260px; overflow-y: auto; margin-bottom: 14px; }
+    .repeat-item { display: flex; justify-content: space-between; align-items: center; padding: 15px; border-radius: 10px; margin-bottom: 8px; cursor: pointer; border: 1px solid var(--border); background: var(--bg); -webkit-tap-highlight-color: transparent; }
+    .repeat-item.selected { border-color: var(--accent); background: rgba(232,255,71,0.08); }
+    .repeat-item-name { font-size: 17px; }
+
+    /* New meal modal */
+    .new-meal-btn { width: 100%; background: none; border: 1px dashed var(--border); border-radius: 12px; color: var(--muted); font-size: 16px; font-family: 'Courier New', monospace; padding: 16px; cursor: pointer; margin-bottom: 20px; -webkit-tap-highlight-color: transparent; }
+    .new-meal-btn:active { border-color: var(--accent); color: var(--accent); }
+
+    /* History */
+    .hist-day { padding: 15px 16px; border-radius: 12px; margin-bottom: 10px; border: 1px solid var(--border); background: var(--bg); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .hist-day:active { border-color: var(--accent); }
+    .hist-day-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .hist-day-date { font-size: 17px; font-weight: 700; }
+    .hist-day-count { font-size: 14px; color: var(--muted); }
+    .hist-day-stats { display: flex; gap: 9px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="header-label">Daily Tracker</div>
+        <div class="header-title">MACROS</div>
+      </div>
+      <button class="history-btn" onclick="openHistory()">📅 HISTORY</button>
+    </div>
+    <div class="day-nav">
+      <button class="day-nav-btn" id="prev-btn" onclick="changeDay(-1)">‹</button>
+      <div class="day-nav-date" id="day-nav-label"></div>
+      <button class="day-nav-btn" id="next-btn" onclick="changeDay(1)">›</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <div id="readonly-banner" class="readonly-banner" style="display:none">Viewing past day — read only</div>
+
+    <div class="card">
+      <div class="card-label" id="progress-label">Today's Progress</div>
+      <div class="stat-row">
+        <span class="stat-label">Carbohydrates</span>
+        <span id="carb-val"></span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" id="carb-bar"></div></div>
+      <div class="stat-row">
+        <span class="stat-label">Protein</span>
+        <span id="protein-val"></span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" id="protein-bar"></div></div>
+      <div class="summary-row">
+        <div><span style="color:var(--muted)">MEALS </span><strong id="meal-count">0</strong></div>
+        <div><span style="color:var(--muted)">CARBS LEFT </span><strong id="carbs-left"></strong></div>
+        <div><span style="color:var(--muted)">PROTEIN LEFT </span><strong id="protein-left"></strong></div>
+      </div>
+    </div>
+
+    <div id="today-actions">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px">
+        <button class="new-meal-btn" style="margin-bottom:0" onclick="openNewMeal()">＋ NEW MEAL</button>
+        <button class="new-meal-btn" style="margin-bottom:0;border-style:solid" onclick="openRepeatMeal()">↺ REPEAT MEAL</button>
+      </div>
+    </div>
+
+    <div id="entries-list"></div>
+  </div>
+</div>
+
+<!-- New Meal Modal -->
+<div class="overlay" id="modal-new-meal" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">＋ NEW MEAL</span>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="meal-chips" id="nm-chips">
+      <button class="meal-chip" onclick="selectMealChip('Breakfast')">☀️ Breakfast</button>
+      <button class="meal-chip" onclick="selectMealChip('Lunch')">🥗 Lunch</button>
+      <button class="meal-chip" onclick="selectMealChip('Dinner')">🍽 Dinner</button>
+      <button class="meal-chip" onclick="selectMealChip('Snack')">🍎 Snack</button>
+      <button class="meal-chip" onclick="selectMealChip('__custom__')">✏️ Custom…</button>
+    </div>
+    <div id="nm-custom-wrap" style="display:none">
+      <div class="field"><label>Meal Name</label><input id="nm-custom" type="text" placeholder="e.g. Post-workout, Brunch…" /></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="nm-create-btn" onclick="createMeal()" disabled>Create Meal</button>
+    </div>
+  </div>
+</div>
+
+<!-- Manual Entry Modal -->
+<div class="overlay" id="modal-manual" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">✏️ MANUAL ENTRY</span>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="field"><label>Food Name</label><input id="m-name" type="text" placeholder="e.g. Greek Yogurt" /></div>
+    <div class="two-col">
+      <div class="field"><label>Carbs (g)</label><input id="m-carbs" type="number" min="0" placeholder="0" inputmode="decimal" /></div>
+      <div class="field"><label>Protein (g)</label><input id="m-protein" type="number" min="0" placeholder="0" inputmode="decimal" /></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveManual()">Add Food</button>
+    </div>
+  </div>
+</div>
+
+<!-- Web Lookup Modal -->
+<div class="overlay" id="modal-web" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">🔍 LOOK UP FOOD</span>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="search-row">
+      <div class="field"><label>Search</label><input id="w-query" type="text" placeholder="e.g. oatmeal, chicken breast…" onkeydown="if(event.key==='Enter')doLookup()" /></div>
+      <button class="search-btn" id="w-search-btn" onclick="doLookup()">Search</button>
+    </div>
+    <div id="w-err" class="err" style="display:none"></div>
+    <div id="w-results-section" style="display:none">
+      <div class="results-label">Select a result</div>
+      <div class="result-list" id="w-options"></div>
+    </div>
+    <div id="w-selected" style="display:none" class="selected-result">
+      <div class="selected-result-name" id="w-sel-name"></div>
+      <div class="selected-result-note" id="w-sel-note"></div>
+      <div class="selected-result-tags">
+        <span class="tag" id="w-sel-carb" style="background:rgba(255,159,67,0.13);color:var(--carb);border:1px solid rgba(255,159,67,0.3)"></span>
+        <span class="tag" id="w-sel-protein" style="background:rgba(84,160,255,0.13);color:var(--protein);border:1px solid rgba(84,160,255,0.3)"></span>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="w-add-btn" style="display:none" onclick="saveWeb()">Add Food</button>
+    </div>
+  </div>
+</div>
+
+<!-- Repeat Modal -->
+<div class="overlay" id="modal-repeat" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">↺ REPEAT FOOD</span>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="repeat-list" id="repeat-list"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="r-add-btn" onclick="saveRepeat()" disabled>Add Again</button>
+    </div>
+  </div>
+</div>
+
+<!-- Repeat Meal Modal -->
+<div class="overlay" id="modal-repeat-meal" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">↺ REPEAT MEAL</span>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:14px;letter-spacing:0.5px">Select a past meal to add to today with all its foods.</p>
+    <div id="repeat-meal-list" style="max-height:62vh;overflow-y:auto;margin-bottom:14px"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="rm-add-btn" onclick="saveRepeatMeal()" disabled>Add Meal</button>
+    </div>
+  </div>
+</div>
+
+<!-- History Modal -->
+<div class="overlay" id="modal-history" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">📅 HISTORY</span>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div id="history-list" style="max-height:72vh;overflow-y:auto"></div>
+  </div>
+</div>
+
+<script>
+  const GOALS = { carbs: 100, protein: 100 };
+  const SK = 'macros-meals-v1';
+
+  // ── Storage ────────────────────────────────────────────────────────────────
+  // Data shape: { "2025-06-01": [ { id, name, collapsed, foods:[{id,name,carbs,protein,time}] } ] }
+  function todayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+  function loadAll() { try { return JSON.parse(localStorage.getItem(SK)) || {}; } catch { return {}; } }
+  function saveAll(d) { localStorage.setItem(SK, JSON.stringify(d)); }
+  function getMeals(k) { return loadAll()[k] || []; }
+  function setMeals(k, meals) {
+    const a = loadAll();
+    if (!meals.length) delete a[k];
+    else a[k] = meals;
+    saveAll(a);
+  }
+
+  let currentKey = todayKey();
+  function isToday() { return currentKey === todayKey(); }
+
+  // collapsed state lives in memory only (not persisted)
+  const collapsedMeals = new Set();
+
+  // ── Day Nav ────────────────────────────────────────────────────────────────
+  function changeDay(delta) {
+    const d = new Date(currentKey + 'T12:00:00');
+    d.setDate(d.getDate() + delta);
+    currentKey = d.toISOString().slice(0, 10);
+    render();
+  }
+  function goToDate(k) { currentKey = k; closeModal(); render(); }
+  function fmtDate(k) {
+    return new Date(k + 'T12:00:00').toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' });
+  }
+
+  // ── Helpers ────────────────────────────────────────────────────────────────
+  function tag(color, text) {
+    return `<span class="tag" style="background:${color}22;color:${color};border:1px solid ${color}44">${text}</span>`;
+  }
+  function allPastFoods() {
+    const seen = {};
+    Object.values(loadAll()).flat()
+      .flatMap(m => m.foods || [])
+      .forEach(f => { seen[f.name] = f; });
+    return Object.values(seen);
+  }
+
+  // ── Render ─────────────────────────────────────────────────────────────────
+  function render() {
+    const meals = getMeals(currentKey);
+    const isT = isToday();
+
+    // Day nav label
+    const lbl = document.getElementById('day-nav-label');
+    lbl.innerHTML = isT
+      ? `${fmtDate(currentKey)}<br><span class="today-badge">TODAY</span>`
+      : fmtDate(currentKey);
+
+    // Prev/next
+    const allKeys = Object.keys(loadAll()).sort();
+    const earliest = allKeys[0] || todayKey();
+    const prevD = new Date(currentKey + 'T12:00:00'); prevD.setDate(prevD.getDate()-1);
+    document.getElementById('prev-btn').disabled = prevD.toISOString().slice(0,10) < earliest && earliest >= currentKey;
+    document.getElementById('next-btn').disabled = isT;
+
+    // Banner / action area
+    document.getElementById('readonly-banner').style.display = isT ? 'none' : 'block';
+    document.getElementById('today-actions').style.display = isT ? 'block' : 'none';
+    document.getElementById('progress-label').textContent = isT ? "Today's Progress" : "Day Total";
+
+    // Totals
+    const allFoods = meals.flatMap(m => m.foods || []);
+    const tC = allFoods.reduce((s,f)=>s+f.carbs,0);
+    const tP = allFoods.reduce((s,f)=>s+f.protein,0);
+    const overC = tC > GOALS.carbs, overP = tP > GOALS.protein;
+
+    document.getElementById('carb-val').innerHTML =
+      `<span style="font-size:16px;font-weight:700;color:${overC?'var(--danger)':'var(--text)'}">${tC}g</span> <span style="font-size:16px;color:var(--muted);font-weight:400">/ ${GOALS.carbs}g</span>`;
+    document.getElementById('protein-val').innerHTML =
+      `<span style="font-size:16px;font-weight:700;color:${overP?'var(--danger)':'var(--text)'}">${tP}g</span> <span style="font-size:16px;color:var(--muted);font-weight:400">/ ${GOALS.protein}g</span>`;
+    document.getElementById('carb-bar').style.width = Math.min(tC/GOALS.carbs*100,100)+'%';
+    document.getElementById('carb-bar').style.background = overC ? 'var(--danger)' : 'var(--carb)';
+    document.getElementById('protein-bar').style.width = Math.min(tP/GOALS.protein*100,100)+'%';
+    document.getElementById('protein-bar').style.background = overP ? 'var(--danger)' : 'var(--protein)';
+    document.getElementById('meal-count').textContent = meals.length;
+    const cl = document.getElementById('carbs-left');
+    cl.textContent = Math.max(GOALS.carbs-tC,0)+'g'; cl.style.color = overC?'var(--danger)':'var(--accent)';
+    const pl = document.getElementById('protein-left');
+    pl.textContent = Math.max(GOALS.protein-tP,0)+'g'; pl.style.color = overP?'var(--danger)':'var(--protein)';
+
+    // Meal list
+    const el = document.getElementById('entries-list');
+    if (!meals.length) {
+      el.innerHTML = `<div class="empty"><div class="emoji">🍽</div><p>${isT?'No meals logged yet.':'Nothing was logged this day.'}</p>${isT?'<small>TAP "+ NEW MEAL" TO START.</small>':''}</div>`;
+      return;
+    }
+
+    el.innerHTML = meals.map(meal => {
+      const mC = (meal.foods||[]).reduce((s,f)=>s+f.carbs,0);
+      const mP = (meal.foods||[]).reduce((s,f)=>s+f.protein,0);
+      const isCollapsed = collapsedMeals.has(meal.id);
+      const foodRows = (meal.foods||[]).map(f => `
+        <div class="entry">
+          <div class="entry-info">
+            <div class="entry-name">${f.name}</div>
+            <div class="entry-tags">
+              ${tag('var(--carb)',f.carbs+'g carbs')}
+              ${tag('var(--protein)',f.protein+'g protein')}
+              <span class="entry-time">${f.time}</span>
+            </div>
+          </div>
+          ${isT ? `<button class="del-btn" onclick="deleteFood('${meal.id}','${f.id}')">×</button>` : ''}
+        </div>`).join('');
+
+      const addRow = isT ? `
+        <div class="meal-add-row">
+          <button class="meal-add-chip" onclick="openAddFood('${meal.id}','manual')">✏️ Manual</button>
+          <button class="meal-add-chip" onclick="openAddFood('${meal.id}','web')">🔍 Look Up</button>
+          <button class="meal-add-chip" onclick="openAddFood('${meal.id}','repeat')">↺ Repeat</button>
+        </div>` : '';
+
+      return `<div class="meal-group" id="mg-${meal.id}">
+        <div class="meal-header" onclick="toggleMeal('${meal.id}')">
+          <span class="meal-chevron ${isCollapsed?'':'open'}">▶</span>
+          <span class="meal-name">${meal.name}</span>
+          <div class="meal-totals">
+            ${tag('var(--carb)',mC+'g')}
+            ${tag('var(--protein)',mP+'g')}
+          </div>
+          ${isT ? `<button class="meal-del" onclick="deleteMeal(event,'${meal.id}')">×</button>` : ''}
+        </div>
+        <div class="meal-body ${isCollapsed?'collapsed':''}" id="mb-${meal.id}">
+          ${foodRows || `<div style="padding:14px 16px;color:var(--muted);font-size:13px">No foods yet — use the buttons below.</div>`}
+          ${addRow}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // ── Meal CRUD ──────────────────────────────────────────────────────────────
+  function toggleMeal(mealId) {
+    if (collapsedMeals.has(mealId)) collapsedMeals.delete(mealId);
+    else collapsedMeals.add(mealId);
+    render();
+  }
+
+  function deleteMeal(e, mealId) {
+    e.stopPropagation();
+    const meals = getMeals(currentKey).filter(m => m.id !== mealId);
+    setMeals(currentKey, meals);
+    render();
+  }
+
+  function deleteFood(mealId, foodId) {
+    const meals = getMeals(currentKey).map(m => {
+      if (m.id !== mealId) return m;
+      return { ...m, foods: (m.foods||[]).filter(f => f.id !== foodId) };
+    });
+    setMeals(currentKey, meals);
+    render();
+  }
+
+  function addFoodToMeal(mealId, food) {
+    const meals = getMeals(currentKey).map(m => {
+      if (m.id !== mealId) return m;
+      const foods = m.foods || [];
+      foods.push({ ...food, id: String(Date.now()), time: new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) });
+      return { ...m, foods };
+    });
+    setMeals(currentKey, meals);
+    render();
+  }
+
+  // ── New Meal Modal ─────────────────────────────────────────────────────────
+  let selectedMealName = null;
+
+  function openNewMeal() {
+    selectedMealName = null;
+    document.querySelectorAll('.meal-chip').forEach(c => c.classList.remove('active'));
+    document.getElementById('nm-custom-wrap').style.display = 'none';
+    document.getElementById('nm-custom').value = '';
+    document.getElementById('nm-create-btn').disabled = true;
+    document.getElementById('modal-new-meal').style.display = 'flex';
+  }
+
+  function selectMealChip(name) {
+    document.querySelectorAll('.meal-chip').forEach(c => c.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+    if (name === '__custom__') {
+      document.getElementById('nm-custom-wrap').style.display = 'block';
+      document.getElementById('nm-create-btn').disabled = true;
+      selectedMealName = null;
+      setTimeout(() => document.getElementById('nm-custom').focus(), 100);
+      document.getElementById('nm-custom').oninput = function() {
+        selectedMealName = this.value.trim() || null;
+        document.getElementById('nm-create-btn').disabled = !selectedMealName;
+      };
+    } else {
+      document.getElementById('nm-custom-wrap').style.display = 'none';
+      selectedMealName = name;
+      document.getElementById('nm-create-btn').disabled = false;
+    }
+  }
+
+  function createMeal() {
+    if (!selectedMealName) return;
+    const meal = { id: String(Date.now()), name: selectedMealName, foods: [] };
+    const meals = getMeals(currentKey);
+    meals.push(meal);
+    setMeals(currentKey, meals);
+    closeModal();
+    render();
+  }
+
+  // ── Add Food to Meal ───────────────────────────────────────────────────────
+  let activeMealId = null;
+  let webResult = null, repeatSel = null, searchResults = [];
+
+  function openAddFood(mealId, type) {
+    activeMealId = mealId;
+    if (type === 'manual') {
+      ['m-name','m-carbs','m-protein'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('modal-manual').style.display = 'flex';
+      setTimeout(() => document.getElementById('m-name').focus(), 150);
+    } else if (type === 'web') {
+      document.getElementById('w-query').value = '';
+      document.getElementById('w-err').style.display = 'none';
+      document.getElementById('w-results-section').style.display = 'none';
+      document.getElementById('w-selected').style.display = 'none';
+      document.getElementById('w-add-btn').style.display = 'none';
+      webResult = null; searchResults = [];
+      document.getElementById('modal-web').style.display = 'flex';
+      setTimeout(() => document.getElementById('w-query').focus(), 150);
+    } else if (type === 'repeat') {
+      repeatSel = null;
+      document.getElementById('r-add-btn').disabled = true;
+      const foods = allPastFoods();
+      const list = document.getElementById('repeat-list');
+      window._repeatFoods = foods;
+      list.innerHTML = foods.length === 0
+        ? `<p style="color:var(--muted);font-size:13px;text-align:center;padding:20px 0">No previously logged foods yet.</p>`
+        : foods.map((f,i) => `
+            <div class="repeat-item" id="ri-${i}" onclick="selectRepeat(${i})">
+              <span class="repeat-item-name">${f.name}</span>
+              <div style="display:flex;gap:7px">${tag('var(--carb)',f.carbs+'g C')}${tag('var(--protein)',f.protein+'g P')}</div>
+            </div>`).join('');
+      document.getElementById('modal-repeat').style.display = 'flex';
+    }
+  }
+
+  // ── Modals ─────────────────────────────────────────────────────────────────
+  function closeModal() { document.querySelectorAll('.overlay').forEach(o => o.style.display='none'); }
+
+  function saveManual() {
+    const name = document.getElementById('m-name').value.trim();
+    const carbs = parseFloat(document.getElementById('m-carbs').value);
+    const protein = parseFloat(document.getElementById('m-protein').value);
+    if (!name || isNaN(carbs) || isNaN(protein)) return;
+    addFoodToMeal(activeMealId, { name, carbs, protein });
+    closeModal();
+  }
+
+  async function doLookup() {
+    const query = document.getElementById('w-query').value.trim();
+    if (!query) return;
+    const btn = document.getElementById('w-search-btn');
+    btn.textContent = '...'; btn.disabled = true;
+    document.getElementById('w-err').style.display = 'none';
+    document.getElementById('w-results-section').style.display = 'none';
+    document.getElementById('w-selected').style.display = 'none';
+    document.getElementById('w-add-btn').style.display = 'none';
+    webResult = null; searchResults = [];
+    try {
+      const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1&page_size=10&fields=product_name,brands,nutriments,serving_size`;
+      const resp = await fetch(url);
+      const data = await resp.json();
+      const products = (data.products||[]).filter(p =>
+        p.product_name &&
+        p.nutriments?.carbohydrates_100g !== undefined &&
+        p.nutriments?.proteins_100g !== undefined
+      ).slice(0,6);
+      if (!products.length) {
+        document.getElementById('w-err').textContent = 'No results found. Try a different term or use manual entry.';
+        document.getElementById('w-err').style.display = 'block';
+      } else {
+        searchResults = products.map(p => {
+          const n = p.nutriments;
+          let carbs, protein, note;
+          if (n.carbohydrates_serving != null && p.serving_size) {
+            carbs = Math.round(n.carbohydrates_serving*10)/10;
+            protein = Math.round(n.proteins_serving*10)/10;
+            note = `per serving (${p.serving_size})`;
+          } else {
+            carbs = Math.round(n.carbohydrates_100g*10)/10;
+            protein = Math.round(n.proteins_100g*10)/10;
+            note = 'per 100g';
+          }
+          const brand = p.brands ? p.brands.split(',')[0].trim() : '';
+          return { name: p.product_name, brand, note, carbs, protein };
+        });
+        document.getElementById('w-options').innerHTML = searchResults.map((r,i) => `
+          <div class="result-option" id="wo-${i}" onclick="selectSearchResult(${i})">
+            <div class="result-option-name">${r.name}${r.brand?` <span style="color:var(--muted);font-weight:400;font-size:11px">· ${r.brand}</span>`:''}` +
+            `</div><div class="result-option-sub">${tag('var(--carb)',r.carbs+'g C')} ${tag('var(--protein)',r.protein+'g P')} · ${r.note}</div>
+          </div>`).join('');
+        document.getElementById('w-results-section').style.display = 'block';
+      }
+    } catch {
+      document.getElementById('w-err').textContent = 'Search failed. Check your connection or use manual entry.';
+      document.getElementById('w-err').style.display = 'block';
+    }
+    btn.textContent = 'Search'; btn.disabled = false;
+  }
+
+  function selectSearchResult(i) {
+    document.querySelectorAll('.result-option').forEach(el=>el.classList.remove('selected'));
+    document.getElementById('wo-'+i)?.classList.add('selected');
+    const r = searchResults[i]; webResult = r;
+    document.getElementById('w-sel-name').textContent = r.name+(r.brand?` (${r.brand})`:'');
+    document.getElementById('w-sel-note').textContent = r.note;
+    document.getElementById('w-sel-carb').textContent = 'Carbs: '+r.carbs+'g';
+    document.getElementById('w-sel-protein').textContent = 'Protein: '+r.protein+'g';
+    document.getElementById('w-selected').style.display = 'block';
+    document.getElementById('w-add-btn').style.display = 'inline-block';
+  }
+
+  function saveWeb() {
+    if (!webResult) return;
+    addFoodToMeal(activeMealId, { name: webResult.name, carbs: webResult.carbs, protein: webResult.protein });
+    closeModal();
+  }
+
+  function selectRepeat(i) {
+    const f = window._repeatFoods[i];
+    repeatSel = { name: f.name, carbs: f.carbs, protein: f.protein };
+    document.querySelectorAll('.repeat-item').forEach(el=>el.classList.remove('selected'));
+    document.getElementById('ri-'+i)?.classList.add('selected');
+    document.getElementById('r-add-btn').disabled = false;
+  }
+
+  function saveRepeat() {
+    if (!repeatSel) return;
+    addFoodToMeal(activeMealId, repeatSel);
+    closeModal();
+  }
+
+  // ── Repeat Meal ────────────────────────────────────────────────────────────
+  let repeatMealSel = null;
+
+  function allPastMeals() {
+    // Collect unique meals by name+foods fingerprint, most recent first
+    const all = loadAll();
+    const keys = Object.keys(all).sort().reverse();
+    const seen = new Map();
+    keys.forEach(k => {
+      (all[k] || []).forEach(m => {
+        if (!m.foods || !m.foods.length) return;
+        // key by meal name so user picks by name, but store latest version
+        if (!seen.has(m.name)) seen.set(m.name, { ...m, fromDate: k });
+      });
+    });
+    return Array.from(seen.values());
+  }
+
+  function openRepeatMeal() {
+    repeatMealSel = null;
+    document.getElementById('rm-add-btn').disabled = true;
+    const meals = allPastMeals();
+    const list = document.getElementById('repeat-meal-list');
+    if (!meals.length) {
+      list.innerHTML = `<p style="color:var(--muted);font-size:13px;text-align:center;padding:20px 0">No past meals found. Log some meals first!</p>`;
+    } else {
+      window._repeatMeals = meals;
+      list.innerHTML = meals.map((m, i) => {
+        const mC = m.foods.reduce((s,f)=>s+f.carbs,0);
+        const mP = m.foods.reduce((s,f)=>s+f.protein,0);
+        const foodNames = m.foods.map(f=>f.name).join(', ');
+        return `<div class="repeat-item" id="rmi-${i}" onclick="selectRepeatMeal(${i})">
+          <div style="flex:1;min-width:0">
+            <div class="repeat-item-name" style="margin-bottom:5px">${m.name}</div>
+            <div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:6px">${foodNames}</div>
+            <div style="display:flex;gap:7px;flex-wrap:wrap">
+              ${tag('var(--carb)',mC+'g carbs')}
+              ${tag('var(--protein)',mP+'g protein')}
+              <span style="font-size:10px;color:var(--muted);align-self:center">${m.foods.length} item${m.foods.length!==1?'s':''}</span>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+    document.getElementById('modal-repeat-meal').style.display = 'flex';
+  }
+
+  function selectRepeatMeal(i) {
+    repeatMealSel = window._repeatMeals[i];
+    document.querySelectorAll('#repeat-meal-list .repeat-item').forEach(el=>el.classList.remove('selected'));
+    document.getElementById('rmi-'+i)?.classList.add('selected');
+    document.getElementById('rm-add-btn').disabled = false;
+  }
+
+  function saveRepeatMeal() {
+    if (!repeatMealSel) return;
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    const newMeal = {
+      id: String(Date.now()),
+      name: repeatMealSel.name,
+      foods: repeatMealSel.foods.map((f,i) => ({
+        ...f,
+        id: String(Date.now() + i + 1),
+        time: timeStr
+      }))
+    };
+    const meals = getMeals(currentKey);
+    meals.push(newMeal);
+    setMeals(currentKey, meals);
+    closeModal();
+    render();
+  }
+
+  // ── History ────────────────────────────────────────────────────────────────
+  function openHistory() {
+    const all = loadAll();
+    const keys = Object.keys(all).sort().reverse();
+    const list = document.getElementById('history-list');
+    list.innerHTML = keys.length === 0
+      ? `<p style="color:var(--muted);font-size:13px;text-align:center;padding:20px 0">No history yet.</p>`
+      : keys.map(k => {
+          const meals = all[k] || [];
+          const foods = meals.flatMap(m => m.foods||[]);
+          const tC = foods.reduce((s,f)=>s+f.carbs,0);
+          const tP = foods.reduce((s,f)=>s+f.protein,0);
+          const isT = k === todayKey();
+          return `<div class="hist-day" onclick="goToDate('${k}')">
+            <div class="hist-day-header">
+              <div class="hist-day-date">${fmtDate(k)}${isT?' <span class="today-badge">TODAY</span>':''}</div>
+              <div class="hist-day-count">${meals.length} meal${meals.length!==1?'s':''}</div>
+            </div>
+            <div class="hist-day-stats">${tag('var(--carb)',tC+'g carbs')}${tag('var(--protein)',tP+'g protein')}</div>
+          </div>`;
+        }).join('');
+    document.getElementById('modal-history').style.display = 'flex';
+  }
+
+  // ── Service Worker ─────────────────────────────────────────────────────────
+  if ('serviceWorker' in navigator) {
+    const sw = `const C='macros-sw-v4';
+self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.add('/'))));
+self.addEventListener('fetch',e=>{
+  if(e.request.url.includes('openfoodfacts.org'))return;
+  e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));
+});`;
+    try { navigator.serviceWorker.register(URL.createObjectURL(new Blob([sw],{type:'application/javascript'}))); } catch(e){}
+  }
+
+  render();
+</script>
+</body>
+</html>
